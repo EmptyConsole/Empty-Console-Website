@@ -361,7 +361,7 @@ export default function Home() {
         <main className="page">
           <section id="meet" className="block">
             <h2 className="block-label" data-reveal>
-              # Meet the Team!
+              # About Us
             </h2>
             <div className="term-slot">
               <div className="term-stub" aria-hidden="true">
@@ -374,7 +374,7 @@ export default function Home() {
                 data-reveal=""
                 tabIndex={0}
               >
-                <div className="term-tabs" role="tablist" aria-label="Meet the Team">
+                <div className="term-tabs" role="tablist" aria-label="About Us">
                   <button
                     className="tab is-on"
                     role="tab"
@@ -413,9 +413,9 @@ export default function Home() {
                       <div className="ln" data-k="size:             4" />
                       <div
                         className="ln"
-                        data-k="current project:  Student Atlas"
-                        data-href="https://github.com/EmptyConsole/Student-Atlas"
-                        data-link="Student Atlas"
+                        data-k="current project:  mcstats.live"
+                        data-href="https://mcstats.live/?utm_source=ec-website&utm_content=currentproject"
+                        data-link="mcstats.live"
                       />
                       <div className="ln" data-k="status:           active" />
                       <div
@@ -476,7 +476,7 @@ export default function Home() {
                   id="tab-p3"
                   type="button"
                 >
-                  MC Stats
+                  mcstats.live
                 </button>
                 <button
                   className="tab"
@@ -509,11 +509,15 @@ export default function Home() {
                     aria-labelledby="tab-p3"
                   >
                     <div className="ln" data-k="$ cat ./projects/mcstats/README" />
-                    <div className="ln mag" data-k="MC Stats" />
+                    <div
+                      className="ln mag"
+                      data-k="mcstats.live"
+                      data-href="https://mcstats.live/?utm_source=ec-website&utm_content=projectsbox"
+                      data-link="mcstats.live"
+                    />
                     <div className="ln dim" data-k="/empty/projects/mcstats" />
                     <div className="ln" data-k="" />
-                    <div className="ln" data-k="path:    /empty/projects/mcstats" />
-                    <div className="ln" data-k="status:  live" />
+                                        <div className="ln" data-k="status:  live" />
                     <div className="ln" data-k="type:    website + minecraft mod" />
                     <div
                       className="ln"
@@ -522,7 +526,7 @@ export default function Home() {
                     <div
                       className="ln"
                       data-k="site:    https://mcstats.live"
-                      data-href="https://mcstats.live/"
+                      data-href="https://mcstats.live/?utm_source=ec-website&utm_content=projectsbox"
                       data-link="https://mcstats.live"
                     />
                   </div>
@@ -543,10 +547,6 @@ export default function Home() {
                       data-k="/empty/projects/student_atlas"
                     />
                     <div className="ln" data-k="" />
-                    <div
-                      className="ln"
-                      data-k="path:    /empty/projects/student_atlas"
-                    />
                     <div className="ln" data-k="status:  in progress" />
                     <div className="ln" data-k="type:    website" />
                     <div
@@ -573,8 +573,7 @@ export default function Home() {
                     <div className="ln mag" data-k="Propose Project" />
                     <div className="ln dim" data-k="/empty/projects/propose" />
                     <div className="ln" data-k="" />
-                    <div className="ln" data-k="path:    /empty/projects/propose" />
-                    <div className="ln" data-k="status:  untracked" />
+                                        <div className="ln" data-k="status:  untracked" />
                     <div className="ln" data-k="type:    [open]" />
                     <div
                       className="ln"

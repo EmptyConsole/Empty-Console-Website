@@ -46,6 +46,7 @@ async function printLine(
   text: string,
   cancelled: () => boolean,
   tick = 16,
+  step = 1,
 ) {
   const len = text.length;
   if (len === 0) {
@@ -63,29 +64,38 @@ async function printLine(
       text.slice(0, resolved) +
       scrambleSlice(text, resolved, resolved + scrambleCount);
     await sleep(tick);
-    resolved += 1;
-    if (span < maxWindow) span += 1;
+    resolved += step;
+    if (span < maxWindow) span += step;
   }
 
   if (cancelled()) return;
   el.textContent = text;
   linkify(el, text);
+  // Flush the dim style onto any new link so it fades with the line.
+  void el.offsetWidth;
+  el.classList.add("is-inked");
+}
+
+function clearLine(el: HTMLElement) {
+  el.classList.remove("is-inked");
+  el.textContent = "";
 }
 
 async function printPane(
   root: Element,
   cancelled: () => boolean,
   tick: number,
+  step: number,
 ) {
   const lines = root.querySelectorAll<HTMLElement>(".ln");
   for (const line of lines) {
     if (cancelled()) return;
     const text = line.dataset.k ?? "";
     if (text === "") {
-      line.textContent = "";
+      clearLine(line);
       continue;
     }
-    await printLine(line, text, cancelled, tick);
+    await printLine(line, text, cancelled, tick, step);
   }
 }
 
@@ -96,9 +106,7 @@ function cancelPrint(term: HTMLElement) {
 }
 
 function clearTermLines(term: HTMLElement) {
-  term.querySelectorAll<HTMLElement>(".ln").forEach((line) => {
-    line.textContent = "";
-  });
+  term.querySelectorAll<HTMLElement>(".ln").forEach(clearLine);
 }
 
 async function printTerm(term: HTMLElement) {
@@ -111,11 +119,10 @@ async function printTerm(term: HTMLElement) {
   const pane =
     term.querySelector(".pane.is-on") || term.querySelector(".term-body");
   if (!pane) return;
-  pane.querySelectorAll<HTMLElement>(".ln").forEach((line) => {
-    line.textContent = "";
-  });
-  const tick = term.classList.contains("deck") ? 12 : 30;
-  await printPane(pane, cancelled, tick);
+  pane.querySelectorAll<HTMLElement>(".ln").forEach(clearLine);
+  // Decks hold long README lines, so they resolve two glyphs per tick.
+  const deck = term.classList.contains("deck");
+  await printPane(pane, cancelled, deck ? 10 : 15, deck ? 2 : 1);
   if (cancelled()) return;
   delete term.dataset.printing;
   term.classList.add("is-printed");
@@ -149,9 +156,7 @@ export function startSite(): () => void {
               const on = pane.id === id;
               pane.classList.toggle("is-on", on);
               pane.hidden = !on;
-              pane.querySelectorAll<HTMLElement>(".ln").forEach((ln) => {
-                ln.textContent = "";
-              });
+              pane.querySelectorAll<HTMLElement>(".ln").forEach(clearLine);
             });
             term.classList.remove("is-printed");
             await printTerm(term);
@@ -279,14 +284,14 @@ export function startSite(): () => void {
       el.removeEventListener("animationend", onEnd);
       if (!el.classList.contains("is-revealing")) return;
       if (!isCurrentReveal(el, token)) return;
-      const tail = el.classList.contains("term") ? 400 : 100;
+      const tail = el.classList.contains("term") ? 350 : 87;
       window.setTimeout(() => {
         if (!isCurrentReveal(el, token)) return;
         settleReveal(el);
       }, tail);
     };
     el.addEventListener("animationend", onEnd, { signal });
-    const revealLimit = el.classList.contains("term") ? 2000 : 720;
+    const revealLimit = el.classList.contains("term") ? 1740 : 626;
     window.setTimeout(() => {
       if (!isCurrentReveal(el, token)) return;
       if (el.classList.contains("is-revealing")) settleReveal(el);
@@ -294,8 +299,9 @@ export function startSite(): () => void {
     if (shouldPrintOnReveal(el)) void printTerm(el);
   }
 
+  // Boxes boot once; only a window closed with its x button unloads.
   function concealEl(el: HTMLElement) {
-    if (!isReplayable(el)) return;
+    if (!isReplayable(el) || !isClosed(el)) return;
     if (el.classList.contains("is-unloading")) return;
     if (
       !el.classList.contains("is-revealing") &&
@@ -359,6 +365,15 @@ export function startSite(): () => void {
     return rect.top <= topPad + 2 && rect.bottom >= viewH - 2;
   }
 
+  // Boot a box once most of it is below the chrome, not only when all of it is.
+  function isMostlyOnScreen(el: HTMLElement) {
+    const rect = el.getBoundingClientRect();
+    if (rect.height <= 0) return false;
+    const top = Math.max(rect.top, chromeBottom());
+    const bottom = Math.min(rect.bottom, window.innerHeight);
+    return (bottom - top) / rect.height >= 0.6;
+  }
+
   function shouldPrintOnReveal(el: HTMLElement) {
     return el.hasAttribute("data-print");
   }
@@ -370,20 +385,12 @@ export function startSite(): () => void {
   function shouldReveal(el: HTMLElement) {
     if (isClosed(el)) return false;
     if (el.matches(".hero-term")) return isInView(el);
-    if (el.matches(".term[data-print]")) return isFullyOnScreen(el);
+    if (el.matches(".term[data-print]")) {
+      return isMostlyOnScreen(el) || isFullyOnScreen(el);
+    }
     return isInView(el);
   }
 
-  function isBeyondUnloadZone(el: HTMLElement) {
-    const rect = el.getBoundingClientRect();
-    const viewH = window.innerHeight;
-    const margin = viewH * 0.25;
-    return rect.bottom <= -margin || rect.top >= viewH + margin;
-  }
-
-  function shouldConceal(el: HTMLElement) {
-    return isClosed(el) || isBeyondUnloadZone(el);
-  }
 
   const nodes = Array.from(
     document.querySelectorAll<HTMLElement>("[data-reveal]"),
@@ -394,7 +401,7 @@ export function startSite(): () => void {
         const el = entry.target as HTMLElement;
         if (isReplayable(el)) {
           if (shouldReveal(el)) revealEl(el);
-          else if (!entry.isIntersecting || shouldConceal(el)) concealEl(el);
+          else if (isClosed(el)) concealEl(el);
           return;
         }
         if (!entry.isIntersecting) return;
@@ -413,7 +420,7 @@ export function startSite(): () => void {
   function syncReveal(el: HTMLElement) {
     if (isReplayable(el)) {
       if (shouldReveal(el)) revealEl(el);
-      else if (shouldConceal(el)) concealEl(el);
+      else if (isClosed(el)) concealEl(el);
       return;
     }
     if (
@@ -456,7 +463,7 @@ export function startSite(): () => void {
     );
     for (const el of heroNodes) {
       if (stopped) return;
-      await printLine(el, el.dataset.k ?? "", () => stopped);
+      await printLine(el, el.dataset.k ?? "", () => stopped, 14);
     }
   }
 
